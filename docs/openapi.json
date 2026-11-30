@@ -1,0 +1,261 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Deribit Index Prices API",
+    "description": "Stored btc_usd and eth_usd index prices. All business endpoints require the ticker query parameter. Calendar dates and timestamps use UTC.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/prices": {
+      "get": {
+        "tags": [
+          "prices"
+        ],
+        "summary": "All stored prices for a ticker, oldest first",
+        "operationId": "list_prices_api_v1_prices_get",
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Ticker",
+              "description": "Deribit index name"
+            },
+            "description": "Deribit index name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PriceResponse"
+                  },
+                  "title": "Response List Prices Api V1 Prices Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/prices/latest": {
+      "get": {
+        "tags": [
+          "prices"
+        ],
+        "summary": "The most recent stored price for a ticker",
+        "operationId": "latest_price_api_v1_prices_latest_get",
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Ticker",
+              "description": "Deribit index name"
+            },
+            "description": "Deribit index name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No stored prices for this ticker"
+          },
+          "503": {
+            "description": "Database unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/prices/by-date": {
+      "get": {
+        "tags": [
+          "prices"
+        ],
+        "summary": "Stored prices within one UTC calendar day, oldest first",
+        "operationId": "prices_by_date_api_v1_prices_by_date_get",
+        "parameters": [
+          {
+            "name": "ticker",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Ticker",
+              "description": "Deribit index name"
+            },
+            "description": "Deribit index name"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "UTC calendar date in YYYY-MM-DD format",
+              "title": "Date"
+            },
+            "description": "UTC calendar date in YYYY-MM-DD format"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PriceResponse"
+                  },
+                  "title": "Response Prices By Date Api V1 Prices By Date Get"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "PriceResponse": {
+        "properties": {
+          "ticker": {
+            "$ref": "#/components/schemas/Ticker"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price",
+            "description": "Index price, serialized as a decimal string"
+          },
+          "timestamp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Timestamp",
+            "description": "Observation time in UNIX seconds (UTC)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticker",
+          "price",
+          "timestamp"
+        ],
+        "title": "PriceResponse"
+      },
+      "Ticker": {
+        "type": "string",
+        "enum": [
+          "btc_usd",
+          "eth_usd"
+        ],
+        "title": "Ticker"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
