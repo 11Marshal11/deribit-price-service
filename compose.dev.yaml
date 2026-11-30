@@ -1,0 +1,5 @@
+# Optional local-development override; still exactly two services after merging.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"

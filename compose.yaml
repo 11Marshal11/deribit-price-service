@@ -1,0 +1,44 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-deribit}:${POSTGRES_PASSWORD:-deribit_local}@postgres:5432/${POSTGRES_DB:-deribit}
+      BROKER_URL: redis://127.0.0.1:6379/0
+      DERIBIT_BASE_URL: ${DERIBIT_BASE_URL:-https://www.deribit.com/api/v2/}
+      HTTP_TIMEOUT_SECONDS: ${HTTP_TIMEOUT_SECONDS:-10}
+      HTTP_TRUST_ENV: ${HTTP_TRUST_ENV:-false}
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-localhost,127.0.0.1,postgres}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CELERY_SCHEDULE_FILE: /var/lib/deribit/celerybeat-schedule
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - app_state:/var/lib/deribit
+    depends_on:
+      postgres:
+        condition: service_healthy
+    stop_grace_period: 90s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-deribit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deribit_local}
+      POSTGRES_DB: ${POSTGRES_DB:-deribit}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres_data:
+  app_state:

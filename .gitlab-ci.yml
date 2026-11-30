@@ -1,0 +1,41 @@
+image: python:3.12-slim-bookworm
+
+stages:
+  - test
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  POSTGRES_DB: deribit_test
+  POSTGRES_USER: deribit
+  POSTGRES_PASSWORD: deribit
+  DATABASE_URL: postgresql+psycopg://deribit:deribit@postgres:5432/deribit_test
+  TEST_DATABASE_URL: postgresql+psycopg://deribit:deribit@postgres:5432/deribit_test
+
+cache:
+  key: "python-3.12-$CI_COMMIT_REF_SLUG"
+  paths:
+    - .cache/pip/
+
+checks:
+  stage: test
+  services:
+    - name: postgres:17-alpine
+      alias: postgres
+  before_script:
+    - python -m pip install -r requirements-dev.lock
+    - python -m pip install --no-deps -e .
+  script:
+    - ruff check .
+    - ruff format --check .
+    - alembic upgrade head
+    - pytest tests/unit --junitxml=junit-unit.xml --cov=deribit_prices --cov-report=term-missing --cov-report=xml
+    - pytest tests/integration --junitxml=junit-integration.xml --cov=deribit_prices --cov-append --cov-report=term-missing --cov-report=xml
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - junit-unit.xml
+        - junit-integration.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
